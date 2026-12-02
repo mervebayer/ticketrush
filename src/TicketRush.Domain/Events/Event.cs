@@ -8,6 +8,11 @@ public class Event
     public string Location { get; private set; }
     private readonly List<Seat> _seats = [];
     public IReadOnlyCollection<Seat> Seats => _seats.AsReadOnly();
+    private Event()
+    {
+        Name = null!;
+        Location = null!;
+    }
     public Event(string name, DateTimeOffset startAt, string location, DateTimeOffset now)
     {
 
@@ -24,7 +29,7 @@ public class Event
     public void AddSeat(int seatNumber, string row, decimal price)
     {
         var seat = new Seat(seatNumber, row, price);
-        if (_seats.Any(s => s.SeatNumber == seatNumber && s.Row == row))
+        if (_seats.Any(s => s.SeatNumber == seat.SeatNumber && s.Row == seat.Row))
             throw new InvalidOperationException("This seat is already added.");
         _seats.Add(seat);
     }

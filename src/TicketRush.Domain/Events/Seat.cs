@@ -8,17 +8,18 @@ public class Seat
     public string Row { get; private set; }
     public decimal Price { get; private set; }
     public byte[] Version { get; private set; } = [];
-
-    public Seat(int seatNumber, string row, decimal price)
+    private Seat()
+    {
+        Row = null!;
+    }
+    internal Seat(int seatNumber, string row, decimal price)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(row);
         ArgumentOutOfRangeException.ThrowIfNegative(price);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seatNumber);
 
         SeatNumber = seatNumber;
-        Row = row;
+        Row = row.Trim().ToUpperInvariant();
         Price = price;
     }
-
-
 }
