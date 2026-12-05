@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using TicketRush.Application.Abstractions;
 using TicketRush.Domain.Events;
 
 namespace TicketRush.Infrastructure.Persistence;
 
-public class TicketRushDbContext : DbContext
+public class TicketRushDbContext : DbContext, IUnitOfWork
 {
     public DbSet<Event> Events => Set<Event>();
     public DbSet<Seat> Seats => Set<Seat>();

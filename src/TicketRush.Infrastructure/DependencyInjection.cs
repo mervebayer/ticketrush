@@ -2,6 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TicketRush.Infrastructure.Persistence;
+using TicketRush.Application.Events;
+using TicketRush.Application.Abstractions;
+using TicketRush.Infrastructure.Persistence.Repositories;
 
 namespace TicketRush.Infrastructure;
 
@@ -14,6 +17,10 @@ public static class DependencyInjection
 
         services.AddDbContext<TicketRushDbContext>(options =>
             options.UseSqlServer(connectionString));
+
+        services.AddScoped<IEventRepository, EventRepository>();
+
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<TicketRushDbContext>());
 
         return services;
     }
