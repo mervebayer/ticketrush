@@ -16,11 +16,11 @@ public class EventService
         _timeProvider = timeProvider;
     }
 
-    public async Task<int> CreateAsync(string name, DateTimeOffset startDate, string location, CancellationToken cancellationToken)
+    public async Task<int> CreateAsync(string name, DateTimeOffset startAt, string location, CancellationToken cancellationToken)
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
 
-        var @event = new Event(name, startDate, location, now);
+        var @event = new Event(name, startAt, location, now);
         _eventRepository.Add(@event);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
