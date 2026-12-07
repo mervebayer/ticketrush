@@ -19,7 +19,7 @@ public class Event
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(location);
         if (startAt <= now)
-            throw new ArgumentException("Başlangıç tarihi gelecekte olmalı.", nameof(startAt));
+            throw new DomainException("Başlangıç tarihi gelecekte olmalı.");
 
         Name = name;
         StartAt = startAt;
@@ -30,7 +30,7 @@ public class Event
     {
         var seat = new Seat(seatNumber, row, price);
         if (_seats.Any(s => s.SeatNumber == seat.SeatNumber && s.Row == seat.Row))
-            throw new InvalidOperationException("This seat is already added.");
+            throw new DomainException("This seat is already added.");
         _seats.Add(seat);
     }
 }
