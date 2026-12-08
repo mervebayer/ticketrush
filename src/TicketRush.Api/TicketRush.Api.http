@@ -24,3 +24,15 @@ Content-Type: application/json
 }
 
 ###
+POST {{TicketRush.Api_HostAddress}}/api/events/1/seats
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": "A", "seatNumber": 1, "price": 500 },
+    { "row": "A", "seatNumber": 2, "price": 500 },
+    { "row": "b", "seatNumber": 1, "price": 350 }
+  ]
+}
+
+###

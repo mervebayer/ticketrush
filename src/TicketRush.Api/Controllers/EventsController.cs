@@ -35,5 +35,22 @@ public class EventsController : ControllerBase
         return response;
     }
 
+    [HttpPost("{id:int}/seats")]
+    public async Task<IActionResult> AddSeats(int id, AddSeatsRequest request, CancellationToken cancellationToken)
+    {
+        List<NewSeat> seats = request.Seats
+            .Select(s => new NewSeat(s.Row, s.SeatNumber!.Value, s.Price!.Value))
+            .ToList();
+
+        bool found = await _eventService.AddSeatsAsync(id, seats, cancellationToken);
+        if (!found)
+        {
+            return NotFound();
+        }
+
+        return NoContent();
+    }
+
+
 }
 

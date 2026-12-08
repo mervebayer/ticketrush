@@ -33,4 +33,17 @@ public class EventService
     {
         return _eventQueries.GetDetailsAsync(id, cancellationToken);
     }
+
+    public async Task<bool> AddSeatsAsync(int eventId, IReadOnlyList<NewSeat> seats, CancellationToken cancellationToken)
+    {
+        Event? @event = await _eventRepository.GetByIdAsync(eventId, cancellationToken);
+        if (@event is null) return false;
+
+        foreach (var seat in seats)
+            @event.AddSeat(seat.SeatNumber, seat.Row, seat.Price);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
 }
