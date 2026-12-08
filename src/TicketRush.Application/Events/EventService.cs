@@ -6,12 +6,14 @@ namespace TicketRush.Application.Events;
 public class EventService
 {
     private readonly IEventRepository _eventRepository;
+    private readonly IEventQueries _eventQueries;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
 
-    public EventService(IEventRepository eventRepository, IUnitOfWork unitOfWork, TimeProvider timeProvider)
+    public EventService(IEventRepository eventRepository, IEventQueries eventQueries, IUnitOfWork unitOfWork, TimeProvider timeProvider)
     {
         _eventRepository = eventRepository;
+        _eventQueries = eventQueries;
         _unitOfWork = unitOfWork;
         _timeProvider = timeProvider;
     }
@@ -25,5 +27,10 @@ public class EventService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return @event.Id;
+    }
+
+    public Task<EventDetails?> GetDetailsAsync(int id, CancellationToken cancellationToken)
+    {
+        return _eventQueries.GetDetailsAsync(id, cancellationToken);
     }
 }

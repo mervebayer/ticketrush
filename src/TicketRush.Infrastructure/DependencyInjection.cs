@@ -5,6 +5,7 @@ using TicketRush.Infrastructure.Persistence;
 using TicketRush.Application.Events;
 using TicketRush.Application.Abstractions;
 using TicketRush.Infrastructure.Persistence.Repositories;
+using TicketRush.Infrastructure.Persistence.Queries;
 
 namespace TicketRush.Infrastructure;
 
@@ -19,7 +20,7 @@ public static class DependencyInjection
             options.UseSqlServer(connectionString));
 
         services.AddScoped<IEventRepository, EventRepository>();
-
+        services.AddScoped<IEventQueries, EventQueries>();
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<TicketRushDbContext>());
 
         return services;

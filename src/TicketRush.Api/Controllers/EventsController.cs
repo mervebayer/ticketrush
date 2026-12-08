@@ -19,7 +19,21 @@ public class EventsController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateEventRequest request, CancellationToken cancellationToken)
     {
         int eventId = await _eventService.CreateAsync(request.Name, request.StartAt, request.Location, cancellationToken);
-        return Created($"/api/events/{eventId}", new { id = eventId });
+        return CreatedAtAction(nameof(GetById), new { id = eventId }, new { id = eventId });
     }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<EventResponse>> GetById(int id, CancellationToken cancellationToken)
+    {
+        EventDetails? eventDetails = await _eventService.GetDetailsAsync(id, cancellationToken);
+        if (eventDetails is null)
+        {
+            return NotFound();
+        }
+
+        var response = new EventResponse(eventDetails.Id, eventDetails.Name, eventDetails.StartAt, eventDetails.Location);
+        return response;
+    }
+
 }
 
