@@ -46,4 +46,9 @@ public class EventService
         return true;
     }
 
+    public Task<SeatPage?> GetSeatsAsync(int eventId, SeatCursor? after, int pageSize, CancellationToken cancellationToken)
+    {
+        return _eventQueries.GetSeatsAsync(eventId, after, pageSize, cancellationToken);
+    }
+
 }

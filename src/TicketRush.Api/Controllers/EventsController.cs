@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using TicketRush.Api.Contracts.Events;
 using TicketRush.Application.Events;
@@ -49,6 +50,32 @@ public class EventsController : ControllerBase
         }
 
         return NoContent();
+    }
+
+    [HttpGet("{id:int}/seats")]
+    public async Task<ActionResult<SeatPageResponse>> GetSeats(int id, [FromQuery] string? after, [FromQuery, Range(1, 100)] int pageSize = 50, CancellationToken cancellationToken = default)
+    {
+        SeatCursor? seatCursor = null;
+
+        if (after is not null && !SeatCursorEncoder.TryDecode(after, out seatCursor))
+        {
+            ModelState.AddModelError(nameof(after), "Invalid cursor.");
+            return ValidationProblem();
+        }
+
+        SeatPage? seatPage = await _eventService.GetSeatsAsync(id, seatCursor, pageSize, cancellationToken);
+
+        if (seatPage is null)
+        {
+            return NotFound();
+        }
+
+        var response = new SeatPageResponse(
+            seatPage.Seats.Select(s => new SeatResponse(s.Id, s.Row, s.SeatNumber, s.Price)).ToList(),
+            seatPage.NextCursor is not null ? SeatCursorEncoder.Encode(seatPage.NextCursor) : null
+        );
+
+        return response;
     }
 
 
