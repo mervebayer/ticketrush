@@ -2,3 +2,37 @@
 
 
 ###
+
+POST {{TicketRush.Api_HostAddress}}/api/events
+Content-Type: application/json
+
+{
+  "name": "Ateez",
+  "startAt": "2027-01-15T20:00:00+03:00",
+  "location": "Istanbul"
+}
+
+###
+
+POST {{TicketRush.Api_HostAddress}}/api/events
+Content-Type: application/json
+
+{
+  "name": "Ateez",
+  "startAt": "2026-01-15T20:00:00+03:00",
+  "location": "Istanbul"
+}
+
+###
+POST {{TicketRush.Api_HostAddress}}/api/events/1/seats
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": "A", "seatNumber": 1, "price": 500 },
+    { "row": "A", "seatNumber": 2, "price": 500 },
+    { "row": "b", "seatNumber": 1, "price": 350 }
+  ]
+}
+
+###

@@ -1,0 +1,25 @@
+namespace TicketRush.Domain.Events;
+
+public class Seat
+{
+    public int Id { get; private set; }
+    public int EventId { get; private set; }
+    public int SeatNumber { get; private set; }
+    public string Row { get; private set; }
+    public decimal Price { get; private set; }
+    public byte[] Version { get; private set; } = [];
+    private Seat()
+    {
+        Row = null!;
+    }
+    internal Seat(int seatNumber, string row, decimal price)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(row);
+        ArgumentOutOfRangeException.ThrowIfNegative(price);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seatNumber);
+
+        SeatNumber = seatNumber;
+        Row = row.Trim().ToUpperInvariant();
+        Price = price;
+    }
+}
