@@ -8,12 +8,16 @@ namespace TicketRush.IntegrationTests;
 
 public class TicketRushApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private const string TestConnectionString =
+    private const string LocalConnectionString =
         "Server=localhost;Database=TicketRush_Test;Trusted_Connection=True;TrustServerCertificate=True";
+
+    // CI sets TICKETRUSH_TEST_DB; locally we fall back to Windows authentication.
+    private static string ConnectionString =>
+        Environment.GetEnvironmentVariable("TICKETRUSH_TEST_DB") ?? LocalConnectionString;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseSetting("ConnectionStrings:Default", TestConnectionString);
+        builder.UseSetting("ConnectionStrings:Default", ConnectionString);
     }
 
     public async Task InitializeAsync()
