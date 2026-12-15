@@ -8,6 +8,7 @@ public class Seat
     public string Row { get; private set; }
     public decimal Price { get; private set; }
     public byte[] Version { get; private set; } = [];
+    public SeatStatus Status { get; private set; } = SeatStatus.Available;
     private Seat()
     {
         Row = null!;

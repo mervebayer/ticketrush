@@ -12,5 +12,8 @@ public class SeatConfiguration : IEntityTypeConfiguration<Seat>
         builder.Property(s => s.Version).IsRowVersion();
         builder.Property(s => s.Row).HasMaxLength(10);
         builder.HasIndex(s => new { s.EventId, s.Row, s.SeatNumber }).IsUnique();
+        builder.Property(s => s.Status)
+            .HasConversion<string>()
+            .HasMaxLength(20);
     }
 }
