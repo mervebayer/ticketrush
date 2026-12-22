@@ -23,4 +23,12 @@ public class Seat
         Row = row.Trim().ToUpperInvariant();
         Price = price;
     }
+
+    public void Hold()
+    {
+        if (Status != SeatStatus.Available)
+            throw new DomainException("Seat is not available for hold.");
+
+        Status = SeatStatus.Held;
+    }
 }
