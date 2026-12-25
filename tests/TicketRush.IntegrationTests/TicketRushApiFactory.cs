@@ -25,6 +25,7 @@ public class TicketRushApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
         using IServiceScope scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TicketRushDbContext>();
         await db.Database.MigrateAsync();
+        await db.Holds.ExecuteDeleteAsync();   // HoldSeats DB'de cascade ile gider; Seats→HoldSeats Restrict olduğu için önce bu
         await db.Seats.ExecuteDeleteAsync();
         await db.Events.ExecuteDeleteAsync();
     }
