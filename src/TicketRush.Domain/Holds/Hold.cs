@@ -3,7 +3,7 @@ namespace TicketRush.Domain.Holds;
 public class Hold
 {
     public int Id { get; private set; }
-    public string UserId { get; private set; } 
+    public string UserId { get; private set; }
     public HoldStatus Status { get; private set; } = HoldStatus.Held;
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset ExpiresAt { get; private set; }

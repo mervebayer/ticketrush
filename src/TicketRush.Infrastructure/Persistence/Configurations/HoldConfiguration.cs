@@ -16,7 +16,7 @@ public class HoldConfiguration : IEntityTypeConfiguration<Hold>
         builder.Property(h => h.ExpiresAt).IsRequired();
         builder.HasMany(h => h.Seats)
             .WithOne()
-            .HasForeignKey(hs => hs.HoldId) 
+            .HasForeignKey(hs => hs.HoldId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(h => h.Seats).UsePropertyAccessMode(PropertyAccessMode.Field);
     }

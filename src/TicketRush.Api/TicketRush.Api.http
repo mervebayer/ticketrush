@@ -36,3 +36,39 @@ Content-Type: application/json
 }
 
 ###
+
+POST {{TicketRush.Api_HostAddress}}/api/holds
+X-User-Id: merve
+Content-Type: application/json
+
+{ "seatIds": [3] }
+
+
+###
+
+### 
+POST {{TicketRush.Api_HostAddress}}/api/holds
+X-User-Id: mehmet
+Content-Type: application/json
+
+{ "seatIds": [3] }
+
+### 
+POST {{TicketRush.Api_HostAddress}}/api/holds
+X-User-Id: merve
+Content-Type: application/json
+
+{ "seatIds": [2, 999] }
+
+###
+POST {{TicketRush.Api_HostAddress}}/api/holds
+X-User-Id: merve
+Content-Type: application/json
+
+{ "seatIds": [2, 2] }
+
+###
+POST {{TicketRush.Api_HostAddress}}/api/holds
+Content-Type: application/json
+
+{ "seatIds": [2] }

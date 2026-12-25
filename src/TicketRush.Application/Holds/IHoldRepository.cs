@@ -1,0 +1,10 @@
+using TicketRush.Domain.Events;
+using TicketRush.Domain.Holds;
+
+namespace TicketRush.Application.Holds;
+
+public interface IHoldRepository
+{
+    Task<List<Seat>> GetSeatsAsync(IReadOnlyCollection<int> seatIds, CancellationToken ct);
+    void Add(Hold hold);
+}

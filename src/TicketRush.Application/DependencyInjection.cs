@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using TicketRush.Application.Events;
+using TicketRush.Application.Holds;
 
 namespace TicketRush.Application;
 
@@ -10,7 +11,7 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
 
         services.AddScoped<EventService>();
-
+        services.AddScoped<HoldService>();
         return services;
     }
 }
