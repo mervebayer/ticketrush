@@ -115,6 +115,39 @@ public class HoldsApiTests
     }
 
     [Fact]
+    public async Task Create_ConcurrentRequestsForSameSeatsInOppositeOrder_DoNotDeadlock()
+    {
+        // 40 seat pairs. For each pair, Ayşe asks for [a, b] while Mehmet asks for [b, a] at the same moment.
+        // If seats were locked in request order, the two transactions could wait on each other (deadlock, 500).
+        const int pairs = 40;
+        int[] seatIds = await CreateSeatsAsync(
+            [.. Enumerable.Range(1, pairs * 2).Select(n => new SeatRequest("A", n, 100m))]);
+
+        var requests = new List<Task<HttpResponseMessage>>();
+        for (int p = 0; p < pairs; p++)
+        {
+            int a = seatIds[p * 2], b = seatIds[p * 2 + 1];
+            requests.Add(PostHoldAsync($"ayse-{p}", a, b));
+            requests.Add(PostHoldAsync($"mehmet-{p}", b, a));
+        }
+
+        var stopwatch = Stopwatch.StartNew();
+        HttpResponseMessage[] responses = await Task.WhenAll(requests);
+        stopwatch.Stop();
+
+        Dictionary<HttpStatusCode, int> byStatus = responses
+            .GroupBy(r => r.StatusCode)
+            .ToDictionary(g => g.Key, g => g.Count());
+        _output.WriteLine($"Total time for {responses.Length} requests: {stopwatch.ElapsedMilliseconds} ms");
+        foreach (var group in byStatus.OrderBy(g => g.Key))
+            _output.WriteLine($"{(int)group.Key} {group.Key}: {group.Value}");
+
+        // Every pair has exactly one winner and one 409 — no 500s.
+        Assert.Equal(pairs, byStatus.GetValueOrDefault(HttpStatusCode.Created));
+        Assert.Equal(pairs, byStatus.GetValueOrDefault(HttpStatusCode.Conflict));
+    }
+
+    [Fact]
     public async Task Create_100ConcurrentRequestsForSameSeat_ExactlyOneSucceeds()
     {
         int[] seatIds = await CreateSeatsAsync(new SeatRequest("A", 1, 100m));

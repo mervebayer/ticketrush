@@ -28,6 +28,7 @@ public class HoldRepository : IHoldRepository
     {
         return await _db.Seats.FromSql($"SELECT * FROM Seats WITH (UPDLOCK, ROWLOCK)")
          .Where(s => seatIds.Contains(s.Id))
+         .OrderBy(s => s.Id)  // lock seats in a consistent (ascending Id) order to prevent deadlocks
          .ToListAsync(ct);
     }
 
