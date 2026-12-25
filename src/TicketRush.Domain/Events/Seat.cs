@@ -27,7 +27,7 @@ public class Seat
     public void Hold()
     {
         if (Status != SeatStatus.Available)
-            throw new DomainException("Seat is not available for hold.");
+            throw new ConflictException("Seat is not available for hold.");
 
         Status = SeatStatus.Held;
     }

@@ -10,6 +10,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ConflictExceptionHandler>(); // önce özel (409): ConflictException bir DomainException
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 
 builder.Services.AddApplication();

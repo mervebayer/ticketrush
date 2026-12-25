@@ -44,7 +44,7 @@ public class SeatHoldTests
         sut.Hold();
 
         // Act & Assert
-        Assert.Throws<DomainException>(sut.Hold);
+        Assert.Throws<ConflictException>(sut.Hold);
         Assert.Equal(SeatStatus.Held, sut.Status);
     }
 }
