@@ -1,11 +1,14 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TicketRush.Api.Contracts.Events;
 using TicketRush.Api.Contracts.Holds;
 using TicketRush.Domain.Events;
 using TicketRush.Infrastructure.Persistence;
+using Xunit.Abstractions;
 
 namespace TicketRush.IntegrationTests.Holds;
 
@@ -14,11 +17,13 @@ public class HoldsApiTests
 {
     private readonly TicketRushApiFactory _factory;
     private readonly HttpClient _client;
+    private readonly ITestOutputHelper _output;
 
-    public HoldsApiTests(TicketRushApiFactory factory)
+    public HoldsApiTests(TicketRushApiFactory factory, ITestOutputHelper output)
     {
         _factory = factory;
         _client = factory.CreateClient();
+        _output = output;
     }
 
     private sealed record CreatedEvent(int Id);
@@ -115,12 +120,24 @@ public class HoldsApiTests
         int[] seatIds = await CreateSeatsAsync(new SeatRequest("A", 1, 100m));
 
         // 100 different users press "hold" on the same seat at the same moment.
+        var stopwatch = Stopwatch.StartNew();
         HttpResponseMessage[] responses = await Task.WhenAll(
             Enumerable.Range(1, 100).Select(i => PostHoldAsync($"user-{i}", seatIds)));
+        stopwatch.Stop();
 
         Dictionary<HttpStatusCode, int> byStatus = responses
             .GroupBy(r => r.StatusCode)
             .ToDictionary(g => g.Key, g => g.Count());
+
+        // Which mechanism produced each 409? (domain rule saw Held vs. rowversion caught a stale write)
+        string[] conflictDetails = await Task.WhenAll(responses
+            .Where(r => r.StatusCode == HttpStatusCode.Conflict)
+            .Select(async r => (await r.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail!));
+        _output.WriteLine($"Total time for 100 requests: {stopwatch.ElapsedMilliseconds} ms");
+        foreach (var group in byStatus.OrderBy(g => g.Key))
+            _output.WriteLine($"{(int)group.Key} {group.Key}: {group.Value}");
+        foreach (var group in conflictDetails.GroupBy(d => d))
+            _output.WriteLine($"  409 \"{group.Key}\": {group.Count()}");
 
         Assert.Equal(1, byStatus.GetValueOrDefault(HttpStatusCode.Created));
         Assert.Equal(99, byStatus.GetValueOrDefault(HttpStatusCode.Conflict));

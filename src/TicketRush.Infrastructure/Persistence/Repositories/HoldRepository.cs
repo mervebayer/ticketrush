@@ -23,4 +23,12 @@ public class HoldRepository : IHoldRepository
     {
         return await _db.Seats.Where(s => seatIds.Contains(s.Id)).ToListAsync(ct);
     }
+
+    public async Task<List<Seat>> GetSeatsForUpdateAsync(IReadOnlyCollection<int> seatIds, CancellationToken ct)
+    {
+        return await _db.Seats.FromSql($"SELECT * FROM Seats WITH (UPDLOCK, ROWLOCK)")
+         .Where(s => seatIds.Contains(s.Id))
+         .ToListAsync(ct);
+    }
+
 }

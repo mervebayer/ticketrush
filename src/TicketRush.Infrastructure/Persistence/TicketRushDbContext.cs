@@ -14,6 +14,11 @@ public class TicketRushDbContext : DbContext, IUnitOfWork
     public TicketRushDbContext(DbContextOptions<TicketRushDbContext> options) : base(options)
     {
     }
+    public async Task<ITransaction> BeginTransactionAsync(CancellationToken cancellationToken)
+    {
+        return new EfTransaction(await Database.BeginTransactionAsync(cancellationToken));
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

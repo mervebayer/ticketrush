@@ -20,7 +20,9 @@ public class HoldService
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
         var hold = new Hold(userId, seatIds, now);
-        var seats = await _holdRepository.GetSeatsAsync(seatIds, cancellationToken);
+
+        await using ITransaction transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        var seats = await _holdRepository.GetSeatsForUpdateAsync(seatIds, cancellationToken);
         if (seats.Count != seatIds.Count)
         {
             return null;
@@ -31,6 +33,7 @@ public class HoldService
         }
         _holdRepository.Add(hold);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return hold.Id;
     }
 }
