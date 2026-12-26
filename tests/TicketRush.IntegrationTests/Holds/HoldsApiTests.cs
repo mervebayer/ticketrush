@@ -142,9 +142,19 @@ public class HoldsApiTests
         foreach (var group in byStatus.OrderBy(g => g.Key))
             _output.WriteLine($"{(int)group.Key} {group.Key}: {group.Value}");
 
+        string[] conflictDetails = await Task.WhenAll(responses
+            .Where(r => r.StatusCode == HttpStatusCode.Conflict)
+            .Select(async r => (await r.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail!));
+        foreach (var group in conflictDetails.GroupBy(d => d))
+            _output.WriteLine($"  409 detail \"{group.Key}\": {group.Count()}");
+
         // Every pair has exactly one winner and one 409 — no 500s.
         Assert.Equal(pairs, byStatus.GetValueOrDefault(HttpStatusCode.Created));
         Assert.Equal(pairs, byStatus.GetValueOrDefault(HttpStatusCode.Conflict));
+
+        // A deadlock victim also gets 409, so the counts above cannot tell it apart from a normal conflict.
+        // Every 409 must come from the domain ("seat already held"), never from a deadlock.
+        Assert.DoesNotContain(conflictDetails, d => d.Contains("deadlock", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
