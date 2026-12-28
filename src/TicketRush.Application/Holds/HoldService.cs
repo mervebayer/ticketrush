@@ -1,4 +1,5 @@
 using TicketRush.Application.Abstractions;
+using TicketRush.Domain;
 using TicketRush.Domain.Holds;
 
 namespace TicketRush.Application.Holds;
@@ -27,6 +28,22 @@ public class HoldService
         {
             return null;
         }
+          // The limit is per event, so a hold must not mix events (like a cart for one concert): 400.
+        int eventId = seats[0].EventId;
+        if (seats.Any(s => s.EventId != eventId))
+        {
+            throw new DomainException("All seats in a hold must belong to the same event.");
+        }
+
+        // Lock order for every request: seats first (ascending Id, above), then the user (here).
+        // The same order everywhere means two requests can never wait on each other in a cycle.
+        int alreadyHeld = await _holdRepository.CountUserSeatsForEventForUpdateAsync(userId, eventId, cancellationToken);
+        if (alreadyHeld + seats.Count > Hold.MaxSeatsPerUserPerEvent)
+        {
+            throw new ConflictException(
+                $"You already have {alreadyHeld} seat(s) for this event; at most {Hold.MaxSeatsPerUserPerEvent} are allowed.");
+        }
+
         foreach (var seat in seats)
         {
             seat.Hold();

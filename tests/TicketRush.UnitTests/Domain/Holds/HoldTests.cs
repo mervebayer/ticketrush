@@ -48,4 +48,22 @@ public class HoldTests
     {
         Assert.Throws<DomainException>(() => new Hold("user-7", seatIds, Now));
     }
+
+    [Fact]
+    public void Constructor_WithMaxSeats_CreatesHold()
+    {
+        int[] seatIds = [.. Enumerable.Range(1, Hold.MaxSeatsPerUserPerEvent)];
+
+        var sut = new Hold("user-7", seatIds, Now);
+
+        Assert.Equal(Hold.MaxSeatsPerUserPerEvent, sut.Seats.Count);
+    }
+
+    [Fact]
+    public void Constructor_WithMoreThanMaxSeats_Throws()
+    {
+        int[] seatIds = [.. Enumerable.Range(1, Hold.MaxSeatsPerUserPerEvent + 1)];
+
+        Assert.Throws<DomainException>(() => new Hold("user-7", seatIds, Now));
+    }
 }

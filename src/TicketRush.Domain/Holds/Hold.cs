@@ -2,6 +2,7 @@ namespace TicketRush.Domain.Holds;
 
 public class Hold
 {
+    public const int MaxSeatsPerUserPerEvent = 4;
     public int Id { get; private set; }
     public string UserId { get; private set; }
     public HoldStatus Status { get; private set; } = HoldStatus.Held;
@@ -24,6 +25,10 @@ public class Hold
         if (seatIdList.Count != seatIdList.Distinct().Count())
         {
             throw new DomainException("Seat IDs must be unique.");
+        }
+        if (seatIdList.Count > MaxSeatsPerUserPerEvent)
+        {
+            throw new DomainException($"A hold cannot contain more than {MaxSeatsPerUserPerEvent} seats.");
         }
 
         UserId = userId;

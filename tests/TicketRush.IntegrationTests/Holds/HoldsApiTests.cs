@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using TicketRush.Api.Contracts.Events;
 using TicketRush.Api.Contracts.Holds;
 using TicketRush.Domain.Events;
+using TicketRush.Domain.Holds;
 using TicketRush.Infrastructure.Persistence;
 using Xunit.Abstractions;
 
@@ -189,6 +190,63 @@ public class HoldsApiTests
         // A deadlock victim also gets 409, so the counts above cannot tell it apart from a normal conflict.
         // Every 409 must come from the domain ("seat already held"), never from a deadlock.
         Assert.DoesNotContain(conflictDetails, d => d.Contains("deadlock", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Create_10ConcurrentSingleSeatRequestsFromSameUser_ExactlyMaxSucceed()
+    {
+        // One user, ten different seats of one event, ten requests at the same moment (two tabs, a bot...).
+        // The seats never overlap, so seat locks cannot help: only the per-user lock can keep the limit.
+        const int requests = 10;
+        int[] seatIds = await CreateSeatsAsync(
+            [.. Enumerable.Range(1, requests).Select(n => new SeatRequest("A", n, 100m))]);
+        string user = $"limit-{Guid.NewGuid():N}";
+
+        HttpResponseMessage[] responses = await Task.WhenAll(seatIds.Select(id => PostHoldAsync(user, id)));
+
+        Dictionary<HttpStatusCode, int> byStatus = responses
+            .GroupBy(r => r.StatusCode)
+            .ToDictionary(g => g.Key, g => g.Count());
+        foreach (var group in byStatus.OrderBy(g => g.Key))
+            _output.WriteLine($"{(int)group.Key} {group.Key}: {group.Value}");
+
+        // Exactly, not "at most": 0 successes would also be "at most 4".
+        Assert.Equal(Hold.MaxSeatsPerUserPerEvent, byStatus.GetValueOrDefault(HttpStatusCode.Created));
+        Assert.Equal(requests - Hold.MaxSeatsPerUserPerEvent, byStatus.GetValueOrDefault(HttpStatusCode.Conflict));
+
+        // The database agrees: the user holds exactly the maximum.
+        using IServiceScope scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TicketRushDbContext>();
+        int heldSeats = await db.Holds.Where(h => h.UserId == user).SelectMany(h => h.Seats).CountAsync();
+        Assert.Equal(Hold.MaxSeatsPerUserPerEvent, heldSeats);
+    }
+
+    [Fact]
+    public async Task Create_WhenLimitReachedForOneEvent_OtherEventIsStillAllowed()
+    {
+        int[] concertA = await CreateSeatsAsync(
+            [.. Enumerable.Range(1, Hold.MaxSeatsPerUserPerEvent + 1).Select(n => new SeatRequest("A", n, 100m))]);
+        int[] concertB = await CreateSeatsAsync(new SeatRequest("A", 1, 100m));
+        string user = $"limit-{Guid.NewGuid():N}";
+
+        HttpResponseMessage full = await PostHoldAsync(user, concertA[..Hold.MaxSeatsPerUserPerEvent]);
+        HttpResponseMessage oneMoreSameEvent = await PostHoldAsync(user, concertA[^1]);
+        HttpResponseMessage otherEvent = await PostHoldAsync(user, concertB[0]);
+
+        Assert.Equal(HttpStatusCode.Created, full.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, oneMoreSameEvent.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, otherEvent.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_WithSeatsFromDifferentEvents_Returns400()
+    {
+        int[] concertA = await CreateSeatsAsync(new SeatRequest("A", 1, 100m));
+        int[] concertB = await CreateSeatsAsync(new SeatRequest("A", 1, 100m));
+
+        HttpResponseMessage response = await PostHoldAsync("ayse", concertA[0], concertB[0]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

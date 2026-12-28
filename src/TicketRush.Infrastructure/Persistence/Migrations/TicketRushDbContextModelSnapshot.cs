@@ -116,6 +116,8 @@ namespace TicketRush.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("UserId");
+
                     b.ToTable("Holds");
                 });
 
