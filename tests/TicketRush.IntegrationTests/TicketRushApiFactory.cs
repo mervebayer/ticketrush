@@ -1,7 +1,13 @@
+using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using TicketRush.Infrastructure.Persistence;
 
 namespace TicketRush.IntegrationTests;
@@ -15,9 +21,45 @@ public class TicketRushApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
     private static string ConnectionString =>
         Environment.GetEnvironmentVariable("TICKETRUSH_TEST_DB") ?? LocalConnectionString;
 
+    // Tests cannot rely on the key `dotnet user-jwts` put in user secrets: it exists only on the
+    // developer's machine, not in CI. So the API under test trusts this test-only key instead,
+    // and tests sign real JWTs with it. The token still goes through the real JwtBearer pipeline
+    // (signature, issuer, audience, lifetime, claim mapping).
+    private const string TestIssuer = "ticketrush-tests";
+    private const string TestAudience = "ticketrush-api-tests";
+    private static readonly SymmetricSecurityKey TestSigningKey =
+        new(Encoding.UTF8.GetBytes("ticketrush-integration-tests-signing-key-not-a-secret")); // HS256 needs >= 32 bytes
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+
+        builder.ConfigureTestServices(services =>
+        {
+            // PostConfigure runs after the API's own configuration (appsettings + user secrets),
+            // so these values replace whatever `dotnet user-jwts` wrote.
+            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                TokenValidationParameters p = options.TokenValidationParameters;
+                p.ValidIssuers = [TestIssuer];
+                p.ValidAudiences = [TestAudience];
+                p.IssuerSigningKeys = [TestSigningKey];
+            });
+        });
+    }
+
+    /// <summary>Creates a signed JWT for <paramref name="userId"/>, as an identity provider would.</summary>
+    public static string CreateToken(string userId)
+    {
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Issuer = TestIssuer,
+            Audience = TestAudience,
+            Subject = new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sub, userId)]),
+            Expires = DateTime.UtcNow.AddMinutes(10),
+            SigningCredentials = new SigningCredentials(TestSigningKey, SecurityAlgorithms.HmacSha256)
+        };
+        return new JsonWebTokenHandler().CreateToken(descriptor);
     }
 
     public async Task InitializeAsync()

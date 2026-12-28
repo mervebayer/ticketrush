@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
 using TicketRush.Api.Contracts.Events;
 using TicketRush.Api.Contracts.Holds;
 using TicketRush.Domain.Events;
@@ -44,14 +46,17 @@ public class HoldsApiTests
             string.Equals(p.Row, s.Row, StringComparison.OrdinalIgnoreCase) && p.SeatNumber == s.SeatNumber).Id)];
     }
 
-    private Task<HttpResponseMessage> PostHoldAsync(string? userId, params int[] seatIds)
+    private Task<HttpResponseMessage> PostHoldAsync(string userId, params int[] seatIds) =>
+        PostHoldWithTokenAsync(TicketRushApiFactory.CreateToken(userId), seatIds);
+
+    private Task<HttpResponseMessage> PostHoldWithTokenAsync(string? token, params int[] seatIds)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/holds")
         {
             Content = JsonContent.Create(new CreateHoldRequest(seatIds))
         };
-        if (userId is not null)
-            request.Headers.Add("X-User-Id", userId);
+        if (token is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         return _client.SendAsync(request);
     }
@@ -105,13 +110,42 @@ public class HoldsApiTests
     }
 
     [Fact]
-    public async Task Create_WithoutUserHeader_Returns400()
+    public async Task Create_WithoutToken_Returns401_AndHoldsNothing()
     {
         int[] seatIds = await CreateSeatsAsync(new SeatRequest("A", 1, 100m));
 
-        HttpResponseMessage response = await PostHoldAsync(userId: null, seatIds);
+        HttpResponseMessage response = await PostHoldWithTokenAsync(token: null, seatIds);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        await AssertSeatIsStillAvailableAsync(seatIds[0]);
+    }
+
+    [Fact]
+    public async Task Create_WithTamperedToken_Returns401_AndHoldsNothing()
+    {
+        int[] seatIds = await CreateSeatsAsync(new SeatRequest("A", 1, 100m));
+
+        // Mehmet takes his own valid token and rewrites the payload to say he is Ayşe,
+        // keeping the original signature. The payload is only Base64Url, so this is easy to do...
+        string[] parts = TicketRushApiFactory.CreateToken("mehmet").Split('.');
+        string payload = Base64UrlEncoder.Decode(parts[1]);
+        Assert.Contains("\"sub\":\"mehmet\"", payload); // guard: we really are editing the sub claim
+        parts[1] = Base64UrlEncoder.Encode(payload.Replace("\"sub\":\"mehmet\"", "\"sub\":\"ayse\""));
+        string tamperedToken = string.Join('.', parts);
+
+        HttpResponseMessage response = await PostHoldWithTokenAsync(tamperedToken, seatIds);
+
+        // ...but the signature no longer matches the payload, so JwtBearer rejects it.
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        await AssertSeatIsStillAvailableAsync(seatIds[0]);
+    }
+
+    private async Task AssertSeatIsStillAvailableAsync(int seatId)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TicketRushDbContext>();
+        SeatStatus status = await db.Seats.Where(s => s.Id == seatId).Select(s => s.Status).SingleAsync();
+        Assert.Equal(SeatStatus.Available, status);
     }
 
     [Fact]
