@@ -1,6 +1,7 @@
 using TicketRush.Api.ExceptionHandlers;
 using TicketRush.Application;
 using TicketRush.Infrastructure;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
@@ -10,10 +11,16 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ConflictExceptionHandler>(); // önce özel (409): ConflictException bir DomainException
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme) 
+    .AddJwtBearer(options => options.MapInboundClaims = false);
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -28,6 +35,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

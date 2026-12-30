@@ -1,4 +1,8 @@
 @TicketRush.Api_HostAddress = http://localhost:5041
+# Dev tokens: dotnet user-jwts create --project src/TicketRush.Api --name merve
+# (prints a token; paste it below — tokens live in user secrets, never commit real ones)
+@merveToken = PASTE_TOKEN_FOR_MERVE
+@mehmetToken = PASTE_TOKEN_FOR_MEHMET
 
 
 ###
@@ -36,3 +40,39 @@ Content-Type: application/json
 }
 
 ###
+
+POST {{TicketRush.Api_HostAddress}}/api/holds
+Authorization: Bearer {{merveToken}}
+Content-Type: application/json
+
+{ "seatIds": [3] }
+
+
+###
+
+### 
+POST {{TicketRush.Api_HostAddress}}/api/holds
+Authorization: Bearer {{mehmetToken}}
+Content-Type: application/json
+
+{ "seatIds": [3] }
+
+### 
+POST {{TicketRush.Api_HostAddress}}/api/holds
+Authorization: Bearer {{merveToken}}
+Content-Type: application/json
+
+{ "seatIds": [2, 999] }
+
+###
+POST {{TicketRush.Api_HostAddress}}/api/holds
+Authorization: Bearer {{merveToken}}
+Content-Type: application/json
+
+{ "seatIds": [2, 2] }
+
+###
+POST {{TicketRush.Api_HostAddress}}/api/holds
+Content-Type: application/json
+
+{ "seatIds": [2] }

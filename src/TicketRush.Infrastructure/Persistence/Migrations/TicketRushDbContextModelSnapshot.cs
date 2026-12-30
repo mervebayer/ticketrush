@@ -71,6 +71,11 @@ namespace TicketRush.Infrastructure.Persistence.Migrations
                     b.Property<int>("SeatNumber")
                         .HasColumnType("int");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<byte[]>("Version")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -85,6 +90,52 @@ namespace TicketRush.Infrastructure.Persistence.Migrations
                     b.ToTable("Seats");
                 });
 
+            modelBuilder.Entity("TicketRush.Domain.Holds.Hold", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Holds");
+                });
+
+            modelBuilder.Entity("TicketRush.Domain.Holds.HoldSeat", b =>
+                {
+                    b.Property<int>("HoldId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SeatId")
+                        .HasColumnType("int");
+
+                    b.HasKey("HoldId", "SeatId");
+
+                    b.HasIndex("SeatId");
+
+                    b.ToTable("HoldSeats", (string)null);
+                });
+
             modelBuilder.Entity("TicketRush.Domain.Events.Seat", b =>
                 {
                     b.HasOne("TicketRush.Domain.Events.Event", null)
@@ -94,7 +145,27 @@ namespace TicketRush.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TicketRush.Domain.Holds.HoldSeat", b =>
+                {
+                    b.HasOne("TicketRush.Domain.Holds.Hold", null)
+                        .WithMany("Seats")
+                        .HasForeignKey("HoldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TicketRush.Domain.Events.Seat", null)
+                        .WithMany()
+                        .HasForeignKey("SeatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TicketRush.Domain.Events.Event", b =>
+                {
+                    b.Navigation("Seats");
+                });
+
+            modelBuilder.Entity("TicketRush.Domain.Holds.Hold", b =>
                 {
                     b.Navigation("Seats");
                 });
