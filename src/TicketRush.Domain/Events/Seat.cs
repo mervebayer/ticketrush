@@ -31,4 +31,11 @@ public class Seat
 
         Status = SeatStatus.Held;
     }
+    public void Release()
+    {
+        if (Status != SeatStatus.Held)
+            throw new DomainException("Only a held seat can be released.");
+
+        Status = SeatStatus.Available;
+    }
 }

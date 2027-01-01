@@ -13,9 +13,10 @@ public class Hold
     public IReadOnlyCollection<HoldSeat> Seats => _seats.AsReadOnly();
 
     private Hold() { UserId = null!; }
-    public Hold(string userId, IEnumerable<int> seatIds, DateTimeOffset now)
+    public Hold(string userId, IEnumerable<int> seatIds, DateTimeOffset now, TimeSpan duration)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(duration, TimeSpan.Zero);
         var seatIdList = seatIds.ToList();
         if (seatIdList.Count == 0)
         {
@@ -33,13 +34,22 @@ public class Hold
 
         UserId = userId;
         CreatedAt = now;
-        ExpiresAt = now.AddMinutes(10);
+        ExpiresAt = now.Add(duration);
 
         foreach (var id in seatIdList)
         {
             _seats.Add(new HoldSeat(id));
         }
     }
+    public void Expire(DateTimeOffset now)
+    {
+        if (Status != HoldStatus.Held)
+            throw new DomainException($"Only a held hold can expire; current status is {Status}.");
 
+        if (now < ExpiresAt)
+            throw new DomainException("Hold cannot expire before its expiration time.");
+
+        Status = HoldStatus.Expired;
+    }
 
 }

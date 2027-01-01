@@ -1,6 +1,7 @@
 using TicketRush.Application.Abstractions;
 using TicketRush.Domain;
 using TicketRush.Domain.Holds;
+using Microsoft.Extensions.Options;
 
 namespace TicketRush.Application.Holds;
 
@@ -9,18 +10,20 @@ public class HoldService
     private readonly IHoldRepository _holdRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
-
-    public HoldService(IHoldRepository holdRepository, IUnitOfWork unitOfWork, TimeProvider timeProvider)
+    private readonly HoldOptions _options;
+    public HoldService(IHoldRepository holdRepository, IUnitOfWork unitOfWork, TimeProvider timeProvider, IOptions<HoldOptions> options)
     {
         _holdRepository = holdRepository;
         _unitOfWork = unitOfWork;
         _timeProvider = timeProvider;
+        _options = options.Value;
+
     }
 
     public async Task<int?> CreateAsync(string userId, IReadOnlyCollection<int> seatIds, CancellationToken cancellationToken)
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
-        var hold = new Hold(userId, seatIds, now);
+        var hold = new Hold(userId, seatIds, now, _options.Duration);
 
         await using ITransaction transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
         var seats = await _holdRepository.GetSeatsForUpdateAsync(seatIds, cancellationToken);
@@ -28,7 +31,7 @@ public class HoldService
         {
             return null;
         }
-          // The limit is per event, so a hold must not mix events (like a cart for one concert): 400.
+        // The limit is per event, so a hold must not mix events (like a cart for one concert): 400.
         int eventId = seats[0].EventId;
         if (seats.Any(s => s.EventId != eventId))
         {

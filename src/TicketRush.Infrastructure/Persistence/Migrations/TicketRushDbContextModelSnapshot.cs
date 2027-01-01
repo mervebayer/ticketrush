@@ -118,6 +118,8 @@ namespace TicketRush.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("Status", "ExpiresAt");
+
                     b.ToTable("Holds");
                 });
 

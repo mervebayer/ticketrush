@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using TicketRush.Api.BackgroundJobs;
 using TicketRush.Infrastructure.Persistence;
 
 namespace TicketRush.IntegrationTests;
@@ -45,6 +46,13 @@ public class TicketRushApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
                 p.ValidAudiences = [TestAudience];
                 p.IssuerSigningKeys = [TestSigningKey];
             });
+
+            // The expiration job would run on a real timer inside the test host and could expire holds
+            // in the middle of a test. Tests drive HoldExpirationService directly with a fixed clock instead.
+            // Only our job is removed: the web server itself is an IHostedService too.
+            ServiceDescriptor? job = services.SingleOrDefault(d => d.ImplementationType == typeof(HoldExpirationJob));
+            if (job is not null)
+                services.Remove(job);
         });
     }
 

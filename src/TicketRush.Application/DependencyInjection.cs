@@ -12,6 +12,7 @@ public static class DependencyInjection
 
         services.AddScoped<EventService>();
         services.AddScoped<HoldService>();
+        services.AddScoped<HoldExpirationService>();
         return services;
     }
 }

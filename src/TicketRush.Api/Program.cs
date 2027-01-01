@@ -2,6 +2,8 @@ using TicketRush.Api.ExceptionHandlers;
 using TicketRush.Application;
 using TicketRush.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using TicketRush.Api.BackgroundJobs;
+using TicketRush.Application.Holds;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
@@ -18,10 +20,15 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme) 
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options => options.MapInboundClaims = false);
 builder.Services.AddAuthorization();
 
+builder.Services.AddOptions<HoldOptions>()
+    .BindConfiguration(HoldOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHostedService<HoldExpirationJob>();
 var app = builder.Build();
 
 app.UseExceptionHandler();

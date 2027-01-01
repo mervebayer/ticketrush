@@ -10,6 +10,7 @@ public class HoldConfiguration : IEntityTypeConfiguration<Hold>
     {
         builder.Property(h => h.UserId).IsRequired().HasMaxLength(100);
         builder.HasIndex(h => h.UserId);
+        builder.HasIndex(h => new { h.Status, h.ExpiresAt });
         builder.Property(h => h.Status)
             .HasConversion<string>()
             .HasMaxLength(20);

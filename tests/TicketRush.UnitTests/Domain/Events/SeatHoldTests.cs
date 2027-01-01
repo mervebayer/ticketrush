@@ -47,4 +47,44 @@ public class SeatHoldTests
         Assert.Throws<ConflictException>(sut.Hold);
         Assert.Equal(SeatStatus.Held, sut.Status);
     }
+
+    [Fact]
+    public void Release_WhenHeld_SetsStatusToAvailable()
+    {
+        // Arrange
+        var sut = CreateSeat();
+        sut.Hold();
+
+        // Act
+        sut.Release();
+
+        // Assert
+        Assert.Equal(SeatStatus.Available, sut.Status);
+    }
+
+    [Fact]
+    public void Release_WhenAvailable_Throws()
+    {
+        // Arrange
+        var sut = CreateSeat();
+
+        // Act & Assert
+        Assert.Throws<DomainException>(sut.Release);
+        Assert.Equal(SeatStatus.Available, sut.Status);
+    }
+
+    [Fact]
+    public void Hold_AfterRelease_Succeeds()
+    {
+        // Arrange
+        var sut = CreateSeat();
+        sut.Hold();
+        sut.Release();
+
+        // Act
+        sut.Hold();
+
+        // Assert
+        Assert.Equal(SeatStatus.Held, sut.Status);
+    }
 }
